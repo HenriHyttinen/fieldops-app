@@ -2,12 +2,7 @@
 
 FieldOps is a web-based SaaS-style application where users report observations, create tasks from those observations, and track resolution progress.
 
-This project is designed as a junior developer portfolio piece to demonstrate practical skills in:
-- REST API design and implementation
-- authentication and role-based access control
-- workflow and status transition logic
-- relational database modeling
-- modern React UI and dashboard development
+The idea behind the project is to model a simple internal tool that could be used for safety, quality, maintenance, or incident reporting. An observation can be reported, turned into a task, assigned to someone, and then tracked through its lifecycle.
 
 ## Tech Stack
 
@@ -144,36 +139,23 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-## Current Implementation Status
+## Current Status
 
-- implemented backend with FastAPI + SQLAlchemy models (`users`, `observations`, `tasks`)
-- implemented JWT authentication (`register`, `login`, bearer token protection)
-- implemented role-aware access control (`admin` and `user`)
-- implemented filtered list endpoints for observations and tasks
-- implemented dashboard metrics from live database queries
+- backend is running with FastAPI and SQLAlchemy
+- JWT authentication is in place for `register` and `login`
+- observations and tasks are stored in the database
+- dashboard metrics are calculated from live data
+- frontend is still the next major step
 
 ## Documentation
 
-- Clear project baseline brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)
-- API documentation with examples: [docs/API.md](docs/API.md)
+- project brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)
+- API documentation: [docs/API.md](docs/API.md)
 - Screenshots: `docs/screenshots/` (to be added during implementation)
 
-## Realistic Timeline
+## Next Steps
 
-Week 1
-- backend foundation
-- database and models
-- auth + observations + tasks API
-
-Week 2
-- frontend views
-- dashboard
-- final polish, testing, README updates
-
-## What This Shows to Recruiters
-
-- ability to design a realistic domain data model
-- ability to implement a clean REST API
-- ability to build workflow logic (observation -> task -> resolved)
-- ability to create a practical dashboard
-- ability to produce professional project documentation
+- build the React frontend
+- connect dashboard and list views to the API
+- add screenshots and a short demo flow
+- tighten validation, tests, and seed data for presentation use
