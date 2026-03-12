@@ -274,6 +274,30 @@ Response `200 OK`:
 }
 ```
 
+### GET `/api/tasks/users`
+List assignable users for task creation.
+
+Auth rule:
+- admin only
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 1,
+    "email": "admin@fieldops.local",
+    "role": "admin",
+    "created_at": "2026-03-12T10:30:00Z"
+  },
+  {
+    "id": 2,
+    "email": "operator@fieldops.local",
+    "role": "user",
+    "created_at": "2026-03-12T10:31:00Z"
+  }
+]
+```
+
 ### PATCH `/api/tasks/{id}`
 Update task status, due date, assignee, or notes.
 

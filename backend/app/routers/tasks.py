@@ -4,11 +4,23 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.deps import get_current_user, get_db
+from app.deps import get_current_user, get_db, require_admin
 from app.models import Observation, Task, User
-from app.schemas import ErrorResponse, Status, TaskCreate, TaskListResponse, TaskOut, TaskPatchResponse, TaskUpdate
+from app.schemas import ErrorResponse, Status, TaskCreate, TaskListResponse, TaskOut, TaskPatchResponse, TaskUpdate, UserResponse
 
 router = APIRouter(prefix="/api/tasks", tags=["Tasks"])
+
+
+@router.get(
+    "/users",
+    response_model=list[UserResponse],
+    responses={403: {"model": ErrorResponse, "description": "Admin role required."}},
+)
+def list_assignable_users(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+) -> list[UserResponse]:
+    return db.scalars(select(User).order_by(User.email.asc())).all()
 
 
 @router.post(

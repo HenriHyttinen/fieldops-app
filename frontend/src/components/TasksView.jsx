@@ -12,6 +12,8 @@ export default function TasksView({
   loading,
   error,
   isAdmin,
+  users,
+  usersError,
   onRefresh,
   onCreate,
   onUpdate
@@ -62,15 +64,31 @@ export default function TasksView({
             <option value="resolved">resolved</option>
             <option value="closed">closed</option>
           </select>
-          <input
-            type="number"
-            min="1"
-            placeholder="Assigned user"
-            value={filters.assigned_user}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, assigned_user: event.target.value }))
-            }
-          />
+          {isAdmin && users.length > 0 ? (
+            <select
+              value={filters.assigned_user}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, assigned_user: event.target.value }))
+              }
+            >
+              <option value="">Any assignee</option>
+              {users.map((user) => (
+                <option key={user.id} value={user.id}>
+                  {user.email}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="number"
+              min="1"
+              placeholder="Assigned user ID"
+              value={filters.assigned_user}
+              onChange={(event) =>
+                setFilters((current) => ({ ...current, assigned_user: event.target.value }))
+              }
+            />
+          )}
           <select
             value={filters.overdue}
             onChange={(event) => setFilters((current) => ({ ...current, overdue: event.target.value }))}
@@ -109,7 +127,10 @@ export default function TasksView({
                 <p className="list-copy">{task.notes || "No notes added yet."}</p>
 
                 <div className="list-meta">
-                  <span>Assigned: {task.assigned_user}</span>
+                  <span>
+                    Assigned:{" "}
+                    {users.find((user) => user.id === task.assigned_user)?.email || task.assigned_user}
+                  </span>
                   <span>Due: {new Date(task.due_date).toLocaleString()}</span>
                 </div>
 
@@ -149,17 +170,24 @@ export default function TasksView({
                   required
                 />
               </label>
+
+              {usersError ? <p className="form-error">{usersError}</p> : null}
               <label>
-                Assigned user ID
-                <input
-                  type="number"
-                  min="1"
+                Assignee
+                <select
                   value={form.assigned_user}
                   onChange={(event) =>
                     setForm((current) => ({ ...current, assigned_user: event.target.value }))
                   }
                   required
-                />
+                >
+                  <option value="">Select assignee</option>
+                  {users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.email} ({user.role})
+                    </option>
+                  ))}
+                </select>
               </label>
               <label>
                 Due date
