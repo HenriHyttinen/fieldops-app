@@ -79,6 +79,10 @@ export async function getTasks(token, filters = {}) {
   return request(`/api/tasks${suffix}`, { token });
 }
 
+export async function getUsers(token) {
+  return request("/api/users", { token });
+}
+
 export async function createTask(token, payload) {
   return request("/api/tasks", {
     method: "POST",
