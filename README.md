@@ -13,6 +13,15 @@ The idea behind the project is to model a simple internal tool that could be use
 - DevOps (recommended): Docker + Docker Compose
 - Frontend runtime: Vite + React
 
+## Core Workflow
+
+1. A user reports an observation from the field.
+2. The observation is categorized and prioritized.
+3. A task can be created from the observation.
+4. The task is assigned to a responsible user.
+5. The task progresses through its lifecycle (`open` -> `in_progress` -> `resolved`).
+6. The dashboard reflects operational metrics in real time.
+
 ## MVP Features
 
 1. Users
@@ -49,6 +58,16 @@ The idea behind the project is to model a simple internal tool that could be use
 - Backend (FastAPI) handles business logic and JWT authentication
 - PostgreSQL stores users, observations, tasks, comments, activity logs, and attachments
 - SQLAlchemy manages the ORM/data access layer
+
+```text
+React frontend
+      |
+      v
+FastAPI REST API
+      |
+      v
+PostgreSQL database
+```
 
 ## API Endpoints (MVP)
 
@@ -241,3 +260,15 @@ npm run dev
 
 - tighten validation, tests, and seed data for presentation use
 - improve task editing and richer task/observation cross-linking
+
+## Engineering Focus
+
+This project focuses on:
+
+- SaaS-style workflow modeling for operational reporting
+- REST API design using FastAPI
+- relational data modeling with PostgreSQL
+- role-based access control with JWT authentication
+- dashboard metrics aggregation
+- React frontend consuming a backend API
+- containerized development with Docker Compose
