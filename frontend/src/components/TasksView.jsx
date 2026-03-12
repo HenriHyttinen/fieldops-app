@@ -189,6 +189,12 @@ export default function TasksView({
                   ))}
                 </select>
               </label>
+
+              {users.length === 0 ? (
+                <p className="muted-copy">
+                  No assignable users found yet. Register another account first.
+                </p>
+              ) : null}
               <label>
                 Due date
                 <input

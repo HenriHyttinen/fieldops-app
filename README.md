@@ -20,6 +20,7 @@ The idea behind the project is to model a simple internal tool that could be use
 - user login
 - JWT authentication
 - roles: `admin`, `user`
+- admin user directory
 
 2. Observations
 - create observation
@@ -65,6 +66,9 @@ The idea behind the project is to model a simple internal tool that could be use
 - `POST /api/tasks`
 - `GET /api/tasks`
 - `PATCH /api/tasks/{id}`
+
+### Users
+- `GET /api/users`
 
 ### Dashboard
 - `GET /api/dashboard`
@@ -114,6 +118,7 @@ Detailed request/response examples are documented in [docs/API.md](docs/API.md).
 - Observation detail + editing panel
 - Create observation form
 - Task list + status updates
+- Admin users directory
 
 ## Setup (Current Baseline)
 
@@ -177,6 +182,7 @@ npm run dev
 - observations and tasks are stored in the database
 - dashboard metrics are calculated from live data
 - React frontend is wired to login, dashboard, observations, and tasks flows
+- admin users can inspect registered accounts in a dedicated view
 - observations support a dedicated detail/edit flow with related task context
 
 ## What To Show

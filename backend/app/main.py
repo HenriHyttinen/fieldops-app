@@ -8,6 +8,7 @@ from app.routers.auth import router as auth_router
 from app.routers.dashboard import router as dashboard_router
 from app.routers.observations import router as observations_router
 from app.routers.tasks import router as tasks_router
+from app.routers.users import router as users_router
 from app.seed import seed_demo_data
 
 app = FastAPI(
@@ -18,6 +19,7 @@ app = FastAPI(
         {"name": "Auth", "description": "User registration and JWT login."},
         {"name": "Observations", "description": "Observation CRUD and filtering."},
         {"name": "Tasks", "description": "Task assignment and workflow status updates."},
+        {"name": "Users", "description": "Admin user management views."},
         {"name": "Dashboard", "description": "Aggregated operational metrics."},
     ],
 )
@@ -43,6 +45,7 @@ def on_startup() -> None:
 app.include_router(auth_router)
 app.include_router(observations_router)
 app.include_router(tasks_router)
+app.include_router(users_router)
 app.include_router(dashboard_router)
 
 

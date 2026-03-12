@@ -4,6 +4,7 @@ import LoginPanel from "./components/LoginPanel";
 import ObservationsView from "./components/ObservationsView";
 import Shell from "./components/Shell";
 import TasksView from "./components/TasksView";
+import UsersView from "./components/UsersView";
 import {
   createObservation,
   createTask,
@@ -260,6 +261,14 @@ export default function App() {
           onCreate={handleCreateTask}
           onRefresh={refreshTasks}
           onUpdate={handleUpdateTask}
+        />
+      ) : null}
+
+      {activeView === "users" && session.user.role === "admin" ? (
+        <UsersView
+          error={usersState.error}
+          loading={usersState.loading}
+          users={usersState.data}
         />
       ) : null}
     </Shell>

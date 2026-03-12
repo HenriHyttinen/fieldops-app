@@ -14,6 +14,7 @@ Auth: JWT Bearer token
 ## Authorization Rules (Current MVP)
 
 - `admin` can access all observations and tasks.
+- `admin` can list all users.
 - `user` can access own observations and assigned tasks.
 - task creation is restricted to `admin`.
 - dashboard is role-scoped:
@@ -318,6 +319,29 @@ Response `200 OK`:
   "notes": "Seal replaced, no further leak observed.",
   "updated_at": "2026-03-13T08:20:00Z"
 }
+```
+
+## Users
+
+### GET `/api/users`
+List users for admin-facing management and assignment workflows.
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 1,
+    "email": "admin@example.com",
+    "role": "admin",
+    "created_at": "2026-03-12T10:30:00Z"
+  },
+  {
+    "id": 2,
+    "email": "user@example.com",
+    "role": "user",
+    "created_at": "2026-03-12T10:31:00Z"
+  }
+]
 ```
 
 ## Dashboard

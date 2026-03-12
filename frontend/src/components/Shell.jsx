@@ -1,7 +1,8 @@
 const navItems = [
   { key: "dashboard", label: "Dashboard" },
   { key: "observations", label: "Observations" },
-  { key: "tasks", label: "Tasks" }
+  { key: "tasks", label: "Tasks" },
+  { key: "users", label: "Users", adminOnly: true }
 ];
 
 export default function Shell({
@@ -23,7 +24,9 @@ export default function Shell({
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
+          {navItems
+            .filter((item) => !item.adminOnly || user.role === "admin")
+            .map((item) => (
             <button
               key={item.key}
               className={activeView === item.key ? "active" : ""}
