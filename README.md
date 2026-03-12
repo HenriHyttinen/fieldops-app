@@ -203,9 +203,13 @@ npm run dev
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
-### Observation Detail
+### Observation List
 
-![Observation detail](docs/screenshots/observation-detail.png)
+![Observation list](docs/screenshots/observation-list.png)
+
+### Observation Edit
+
+![Observation edit](docs/screenshots/observation-edit.png)
 
 ### Tasks
 
