@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import SessionLocal, engine
@@ -10,6 +13,9 @@ from app.routers.observations import router as observations_router
 from app.routers.tasks import router as tasks_router
 from app.routers.users import router as users_router
 from app.seed import seed_demo_data
+
+uploads_dir = Path(settings.uploads_dir)
+uploads_dir.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title=settings.app_name,
@@ -47,6 +53,7 @@ app.include_router(observations_router)
 app.include_router(tasks_router)
 app.include_router(users_router)
 app.include_router(dashboard_router)
+app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 
 @app.get("/health", tags=["Health"])

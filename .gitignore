@@ -24,3 +24,4 @@ backend/.env
 # Local DB fallback
 backend/*.db
 fieldops.db
+backend/uploads/

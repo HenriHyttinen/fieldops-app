@@ -40,14 +40,14 @@ The idea behind the project is to model a simple internal tool that could be use
 - observations by category
 - overdue tasks
 
-5. Attachments (bonus)
-- attach an image to an observation
+5. Attachments
+- upload an image to an observation
 
 ## High-Level Architecture
 
 - Frontend (React) consumes backend REST API
 - Backend (FastAPI) handles business logic and JWT authentication
-- PostgreSQL stores users, observations, tasks, and attachments
+- PostgreSQL stores users, observations, tasks, comments, activity logs, and attachments
 - SQLAlchemy manages the ORM/data access layer
 
 ## API Endpoints (MVP)
@@ -61,6 +61,11 @@ The idea behind the project is to model a simple internal tool that could be use
 - `POST /api/observations`
 - `GET /api/observations/{id}`
 - `PATCH /api/observations/{id}`
+- `GET /api/observations/{id}/comments`
+- `POST /api/observations/{id}/comments`
+- `GET /api/observations/{id}/activity`
+- `GET /api/observations/{id}/attachments`
+- `POST /api/observations/{id}/attachments`
 
 ### Tasks
 - `POST /api/tasks`
@@ -108,6 +113,9 @@ Detailed request/response examples are documented in [docs/API.md](docs/API.md).
 - `id`
 - `observation_id`
 - `file_path`
+- `original_filename`
+- `content_type`
+- `created_by`
 - `created_at`
 
 ## Frontend Views
@@ -116,6 +124,8 @@ Detailed request/response examples are documented in [docs/API.md](docs/API.md).
 - Dashboard
 - Observation list + filters
 - Observation detail + editing panel
+- Follow-up notes + activity log
+- Attachment upload + preview
 - Create observation form
 - Task list + status updates
 - Admin users directory
@@ -131,9 +141,9 @@ docker compose up --build
 ```
 
 Endpoints:
-- API root: `http://localhost:8000`
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+- API root: `http://localhost:8001`
+- Swagger UI: `http://localhost:8001/docs`
+- ReDoc: `http://localhost:8001/redoc`
 - Frontend: `http://localhost:5173`
 
 Demo accounts created automatically on first startup:
@@ -184,6 +194,7 @@ npm run dev
 - React frontend is wired to login, dashboard, observations, and tasks flows
 - admin users can inspect registered accounts in a dedicated view
 - observations support a dedicated detail/edit flow with related task context
+- observation detail supports follow-up notes, activity history, and image attachments
 
 ## What To Show
 

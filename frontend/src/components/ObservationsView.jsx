@@ -20,6 +20,7 @@ export default function ObservationsView({
   error,
   onRefresh,
   onCreate,
+  onCreateAttachment,
   onCreateComment,
   onUpdateObservation,
   onLoadObservationDetail
@@ -35,7 +36,8 @@ export default function ObservationsView({
     observation: null,
     tasks: [],
     activity: [],
-    comments: []
+    comments: [],
+    attachments: []
   });
   const [editForm, setEditForm] = useState({
     description: "",
@@ -48,6 +50,9 @@ export default function ObservationsView({
   const [commentForm, setCommentForm] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState("");
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const [attachmentSubmitting, setAttachmentSubmitting] = useState(false);
+  const [attachmentError, setAttachmentError] = useState("");
 
   useEffect(() => {
     if (!data?.items?.length) {
@@ -58,7 +63,8 @@ export default function ObservationsView({
         observation: null,
         tasks: [],
         activity: [],
-        comments: []
+        comments: [],
+        attachments: []
       });
       return;
     }
@@ -112,7 +118,8 @@ export default function ObservationsView({
         observation: payload.observation,
         tasks: payload.tasks,
         activity: payload.activity,
-        comments: payload.comments
+        comments: payload.comments,
+        attachments: payload.attachments
       });
     } catch (issue) {
       setDetailState({
@@ -121,7 +128,8 @@ export default function ObservationsView({
         observation: null,
         tasks: [],
         activity: [],
-        comments: []
+        comments: [],
+        attachments: []
       });
     }
   }
@@ -143,7 +151,8 @@ export default function ObservationsView({
         observation: refreshed.observation,
         tasks: refreshed.tasks,
         activity: refreshed.activity,
-        comments: refreshed.comments
+        comments: refreshed.comments,
+        attachments: refreshed.attachments
       });
     } catch (issue) {
       setEditError(issue.message);
@@ -170,12 +179,41 @@ export default function ObservationsView({
         observation: refreshed.observation,
         tasks: refreshed.tasks,
         activity: refreshed.activity,
-        comments: refreshed.comments
+        comments: refreshed.comments,
+        attachments: refreshed.attachments
       });
     } catch (issue) {
       setCommentError(issue.message);
     } finally {
       setCommentSubmitting(false);
+    }
+  }
+
+  async function handleAttachmentSubmit(event) {
+    event.preventDefault();
+    if (!selectedId || !attachmentFile) {
+      return;
+    }
+
+    setAttachmentError("");
+    setAttachmentSubmitting(true);
+    try {
+      await onCreateAttachment(selectedId, attachmentFile);
+      setAttachmentFile(null);
+      const refreshed = await onLoadObservationDetail(selectedId);
+      setDetailState({
+        loading: false,
+        error: "",
+        observation: refreshed.observation,
+        tasks: refreshed.tasks,
+        activity: refreshed.activity,
+        comments: refreshed.comments,
+        attachments: refreshed.attachments
+      });
+    } catch (issue) {
+      setAttachmentError(issue.message);
+    } finally {
+      setAttachmentSubmitting(false);
     }
   }
 
@@ -456,6 +494,56 @@ export default function ObservationsView({
             ) : (
               <p className="muted-copy">
                 No tasks are currently linked to this observation.
+              </p>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Attachments</h2>
+              <span>{detailState.attachments.length} files</span>
+            </div>
+
+            {detailState.observation ? (
+              <>
+                <form className="stacked-form" onSubmit={handleAttachmentSubmit}>
+                  <label>
+                    Upload image
+                    <input
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={(event) => setAttachmentFile(event.target.files?.[0] || null)}
+                      type="file"
+                    />
+                  </label>
+
+                  {attachmentError ? <p className="form-error">{attachmentError}</p> : null}
+
+                  <button className="primary-button" disabled={attachmentSubmitting} type="submit">
+                    {attachmentSubmitting ? "Uploading..." : "Add attachment"}
+                  </button>
+                </form>
+
+                {detailState.attachments.length > 0 ? (
+                  <div className="attachment-grid top-gap">
+                    {detailState.attachments.map((attachment) => (
+                      <article className="attachment-card" key={attachment.id}>
+                        <img alt={attachment.original_filename} src={attachment.file_url} />
+                        <div className="attachment-meta">
+                          <strong>{attachment.original_filename}</strong>
+                          <span>{new Date(attachment.created_at).toLocaleString()}</span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted-copy top-gap">
+                    No attachments have been uploaded for this observation yet.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="muted-copy">
+                Select an observation to upload and inspect attachments.
               </p>
             )}
           </section>

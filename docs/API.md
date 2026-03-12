@@ -424,18 +424,50 @@ Response `200 OK`:
 }
 ```
 
-## Attachments (Bonus)
+## Attachments
 
-Proposed endpoints for bonus scope:
-- `POST /api/attachments` (upload + link to observation)
-- `GET /api/observations/{id}/attachments`
+Supported formats:
+- `image/jpeg`
+- `image/png`
+- `image/webp`
+- `image/gif`
 
-Example attachment model:
+### GET `/api/observations/{id}/attachments`
+List uploaded image attachments for a single observation.
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 9001,
+    "observation_id": 1001,
+    "file_path": "uploads/observations/1001/abc123.png",
+    "file_url": "http://localhost:8001/uploads/observations/1001/abc123.png",
+    "original_filename": "issue-photo.png",
+    "content_type": "image/png",
+    "created_by": 2,
+    "created_at": "2026-03-12T12:00:00Z"
+  }
+]
+```
+
+### POST `/api/observations/{id}/attachments`
+Upload a single image attachment for an observation.
+
+Request:
+- content type: `multipart/form-data`
+- form field: `file`
+
+Response `201 Created`:
 ```json
 {
   "id": 9001,
   "observation_id": 1001,
-  "file_path": "uploads/observations/1001/image-01.jpg",
+  "file_path": "uploads/observations/1001/abc123.png",
+  "file_url": "http://localhost:8001/uploads/observations/1001/abc123.png",
+  "original_filename": "issue-photo.png",
+  "content_type": "image/png",
+  "created_by": 2,
   "created_at": "2026-03-12T12:00:00Z"
 }
 ```

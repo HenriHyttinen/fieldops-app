@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     # postgresql+psycopg://fieldops:fieldops@localhost:5432/fieldops
     database_url: str = "sqlite:///./fieldops.db"
     allowed_origins: str = "*"
+    uploads_dir: str = "./uploads"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

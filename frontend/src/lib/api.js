@@ -1,14 +1,15 @@
-const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8001";
 
 async function request(path, options = {}) {
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const response = await fetch(`${API_BASE}${path}`, {
     headers: {
-      "Content-Type": "application/json",
       ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...options.headers
     },
     method: options.method || "GET",
-    body: options.body ? JSON.stringify(options.body) : undefined
+    body: options.body ? (isFormData ? options.body : JSON.stringify(options.body)) : undefined
   });
 
   const contentType = response.headers.get("content-type") || "";
@@ -64,11 +65,25 @@ export async function getObservationComments(token, id) {
   return request(`/api/observations/${id}/comments`, { token });
 }
 
+export async function getObservationAttachments(token, id) {
+  return request(`/api/observations/${id}/attachments`, { token });
+}
+
 export async function createObservationComment(token, id, payload) {
   return request(`/api/observations/${id}/comments`, {
     method: "POST",
     token,
     body: payload
+  });
+}
+
+export async function createObservationAttachment(token, id, file) {
+  const form = new FormData();
+  form.append("file", file);
+  return request(`/api/observations/${id}/attachments`, {
+    method: "POST",
+    token,
+    body: form
   });
 }
 

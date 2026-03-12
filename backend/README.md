@@ -17,10 +17,10 @@ Demo accounts on first startup:
 
 Suggested local check:
 
-1. Open `http://localhost:8000/docs`
+1. Open `http://localhost:8001/docs`
 2. Log in through `POST /api/auth/login`
 3. Use the returned token in Swagger auth
-4. Try `GET /api/dashboard`, `GET /api/observations`, and `GET /api/tasks`
+4. Try `GET /api/dashboard`, `GET /api/observations`, `GET /api/tasks`, and `GET /api/observations/1/attachments`
 
 ## Run locally (without Docker)
 
@@ -35,9 +35,9 @@ uvicorn app.main:app --reload
 
 ## Docs
 
-- OpenAPI JSON: `http://localhost:8000/openapi.json`
-- Swagger UI: `http://localhost:8000/docs`
-- ReDoc: `http://localhost:8000/redoc`
+- OpenAPI JSON: `http://localhost:8001/openapi.json`
+- Swagger UI: `http://localhost:8001/docs`
+- ReDoc: `http://localhost:8001/redoc`
 
 ## Notes
 

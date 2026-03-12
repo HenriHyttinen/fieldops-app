@@ -89,6 +89,31 @@ def test_observation_comments_flow(client: TestClient) -> None:
     assert comments[0]["content"] == "Area inspected and shift supervisor updated."
 
 
+def test_observation_attachments_flow(client: TestClient) -> None:
+    headers = login(client, "operator@example.com", "UserPass123!")
+
+    list_response = client.get("/api/observations/1/attachments", headers=headers)
+    assert list_response.status_code == 200
+    assert list_response.json() == []
+
+    create_response = client.post(
+        "/api/observations/1/attachments",
+        files={"file": ("issue-photo.png", b"fake-image-content", "image/png")},
+        headers=headers,
+    )
+    assert create_response.status_code == 201
+    payload = create_response.json()
+    assert payload["original_filename"] == "issue-photo.png"
+    assert payload["content_type"] == "image/png"
+    assert payload["file_url"].endswith(payload["file_path"])
+
+    refreshed_response = client.get("/api/observations/1/attachments", headers=headers)
+    assert refreshed_response.status_code == 200
+    attachments = refreshed_response.json()
+    assert len(attachments) == 1
+    assert attachments[0]["original_filename"] == "issue-photo.png"
+
+
 def test_task_create_update_and_dashboard(client: TestClient) -> None:
     admin_headers = login(client, "admin@example.com", "AdminPass123!")
 
