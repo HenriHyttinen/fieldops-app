@@ -7,11 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.activity import record_activity
 from app.deps import get_current_user, get_db
-from app.models import ActivityLog, Observation, User
+from app.models import ActivityLog, Observation, ObservationComment, User
 from app.schemas import (
     ActivityLogOut,
     ErrorResponse,
     ObservationCategory,
+    ObservationCommentCreate,
+    ObservationCommentOut,
     ObservationCreate,
     ObservationListResponse,
     ObservationOut,
@@ -151,6 +153,69 @@ def get_observation_activity(
         )
         for item in items
     ]
+
+
+@router.get(
+    "/{observation_id}/comments",
+    response_model=list[ObservationCommentOut],
+    responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
+)
+def list_observation_comments(
+    observation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[ObservationCommentOut]:
+    obs = db.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail="Observation not found")
+    if current_user.role != "admin" and obs.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
+
+    stmt = (
+        select(ObservationComment)
+        .where(ObservationComment.observation_id == observation_id)
+        .order_by(ObservationComment.created_at.desc())
+    )
+    return db.scalars(stmt).all()
+
+
+@router.post(
+    "/{observation_id}/comments",
+    response_model=ObservationCommentOut,
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
+)
+def create_observation_comment(
+    observation_id: int,
+    payload: ObservationCommentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ObservationCommentOut:
+    obs = db.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail="Observation not found")
+    if current_user.role != "admin" and obs.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to comment on this observation")
+
+    comment = ObservationComment(
+        observation_id=observation_id,
+        content=payload.content,
+        created_by=current_user.id,
+    )
+    db.add(comment)
+    db.flush()
+    record_activity(
+        db,
+        entity_type="observation_comment",
+        entity_id=comment.id,
+        observation_id=observation_id,
+        action="observation_comment_added",
+        performed_by=current_user.id,
+        metadata={"content": payload.content},
+    )
+    db.commit()
+    db.refresh(comment)
+    return comment
 
 
 @router.patch(

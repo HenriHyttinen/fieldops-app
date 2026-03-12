@@ -160,3 +160,17 @@ class ActivityLogOut(BaseModel):
     performed_by: int
     metadata: dict[str, object]
     created_at: datetime
+
+
+class ObservationCommentCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class ObservationCommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    observation_id: int
+    content: str
+    created_by: int
+    created_at: datetime

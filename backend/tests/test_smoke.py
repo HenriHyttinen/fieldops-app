@@ -67,6 +67,28 @@ def test_observation_create_list_and_update(client: TestClient) -> None:
     assert patch_response.json()["priority"] == "high"
 
 
+def test_observation_comments_flow(client: TestClient) -> None:
+    headers = login(client, "operator@example.com", "UserPass123!")
+
+    list_response = client.get("/api/observations/1/comments", headers=headers)
+    assert list_response.status_code == 200
+    initial_count = len(list_response.json())
+
+    create_response = client.post(
+        "/api/observations/1/comments",
+        json={"content": "Area inspected and shift supervisor updated."},
+        headers=headers,
+    )
+    assert create_response.status_code == 201
+    assert create_response.json()["content"] == "Area inspected and shift supervisor updated."
+
+    refreshed_response = client.get("/api/observations/1/comments", headers=headers)
+    assert refreshed_response.status_code == 200
+    comments = refreshed_response.json()
+    assert len(comments) == initial_count + 1
+    assert comments[0]["content"] == "Area inspected and shift supervisor updated."
+
+
 def test_task_create_update_and_dashboard(client: TestClient) -> None:
     admin_headers = login(client, "admin@example.com", "AdminPass123!")
 

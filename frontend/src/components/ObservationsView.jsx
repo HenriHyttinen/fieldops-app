@@ -20,6 +20,7 @@ export default function ObservationsView({
   error,
   onRefresh,
   onCreate,
+  onCreateComment,
   onUpdateObservation,
   onLoadObservationDetail
 }) {
@@ -33,7 +34,8 @@ export default function ObservationsView({
     error: "",
     observation: null,
     tasks: [],
-    activity: []
+    activity: [],
+    comments: []
   });
   const [editForm, setEditForm] = useState({
     description: "",
@@ -43,6 +45,9 @@ export default function ObservationsView({
   });
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState("");
+  const [commentForm, setCommentForm] = useState("");
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState("");
 
   useEffect(() => {
     if (!data?.items?.length) {
@@ -52,7 +57,8 @@ export default function ObservationsView({
         error: "",
         observation: null,
         tasks: [],
-        activity: []
+        activity: [],
+        comments: []
       });
       return;
     }
@@ -105,7 +111,8 @@ export default function ObservationsView({
         error: "",
         observation: payload.observation,
         tasks: payload.tasks,
-        activity: payload.activity
+        activity: payload.activity,
+        comments: payload.comments
       });
     } catch (issue) {
       setDetailState({
@@ -113,7 +120,8 @@ export default function ObservationsView({
         error: issue.message,
         observation: null,
         tasks: [],
-        activity: []
+        activity: [],
+        comments: []
       });
     }
   }
@@ -134,12 +142,40 @@ export default function ObservationsView({
         error: "",
         observation: refreshed.observation,
         tasks: refreshed.tasks,
-        activity: refreshed.activity
+        activity: refreshed.activity,
+        comments: refreshed.comments
       });
     } catch (issue) {
       setEditError(issue.message);
     } finally {
       setEditSubmitting(false);
+    }
+  }
+
+  async function handleCommentSubmit(event) {
+    event.preventDefault();
+    if (!selectedId || !commentForm.trim()) {
+      return;
+    }
+
+    setCommentError("");
+    setCommentSubmitting(true);
+    try {
+      await onCreateComment(selectedId, { content: commentForm.trim() });
+      setCommentForm("");
+      const refreshed = await onLoadObservationDetail(selectedId);
+      setDetailState({
+        loading: false,
+        error: "",
+        observation: refreshed.observation,
+        tasks: refreshed.tasks,
+        activity: refreshed.activity,
+        comments: refreshed.comments
+      });
+    } catch (issue) {
+      setCommentError(issue.message);
+    } finally {
+      setCommentSubmitting(false);
     }
   }
 
@@ -457,6 +493,62 @@ export default function ObservationsView({
             ) : (
               <p className="muted-copy">
                 No activity has been recorded for this observation yet.
+              </p>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Follow-up notes</h2>
+              <span>{detailState.comments.length} notes</span>
+            </div>
+
+            {detailState.observation ? (
+              <>
+                <form className="stacked-form" onSubmit={handleCommentSubmit}>
+                  <label>
+                    Add note
+                    <textarea
+                      rows="3"
+                      placeholder="Maintenance team informed, issue verified on-site, temporary fix applied..."
+                      value={commentForm}
+                      onChange={(event) => setCommentForm(event.target.value)}
+                    />
+                  </label>
+
+                  {commentError ? <p className="form-error">{commentError}</p> : null}
+
+                  <button className="primary-button" disabled={commentSubmitting} type="submit">
+                    {commentSubmitting ? "Saving..." : "Add note"}
+                  </button>
+                </form>
+
+                {detailState.comments.length > 0 ? (
+                  <div className="item-list compact-list top-gap">
+                    {detailState.comments.map((comment) => (
+                      <article className="list-card" key={comment.id}>
+                        <div className="list-card-header">
+                          <div>
+                            <h3>Note #{comment.id}</h3>
+                            <p>By user #{comment.created_by}</p>
+                          </div>
+                          <span className="activity-time">
+                            {new Date(comment.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="list-copy">{comment.content}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="muted-copy top-gap">
+                    No follow-up notes have been added for this observation yet.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="muted-copy">
+                Select an observation to view and add follow-up notes.
               </p>
             )}
           </section>

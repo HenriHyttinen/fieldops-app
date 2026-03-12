@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.activity import record_activity
-from app.models import Observation, Task, User
+from app.models import Observation, ObservationComment, Task, User
 from app.security import hash_password
 
 
@@ -112,6 +112,29 @@ def seed_demo_data(db: Session) -> None:
 
     db.add_all(tasks)
     db.flush()
+
+    comments = [
+        ObservationComment(
+            observation_id=observations[0].id,
+            content="Maintenance team informed and requested to clear the inbound aisle.",
+            created_by=admin.id,
+            created_at=now - timedelta(hours=5),
+        ),
+        ObservationComment(
+            observation_id=observations[1].id,
+            content="Issue verified on-site during the afternoon shift.",
+            created_by=user.id,
+            created_at=now - timedelta(hours=14),
+        ),
+        ObservationComment(
+            observation_id=observations[2].id,
+            content="Temporary fix applied while waiting for final inspection result.",
+            created_by=admin.id,
+            created_at=now - timedelta(days=1, hours=3),
+        ),
+    ]
+
+    db.add_all(comments)
 
     seed_events = [
         (

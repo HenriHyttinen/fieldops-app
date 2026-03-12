@@ -205,6 +205,10 @@ button {
   padding: 1.25rem;
 }
 
+.top-gap {
+  margin-top: 1rem;
+}
+
 .sidebar {
   display: flex;
   flex-direction: column;
