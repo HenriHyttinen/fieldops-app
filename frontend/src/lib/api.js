@@ -56,6 +56,10 @@ export async function getObservation(token, id) {
   return request(`/api/observations/${id}`, { token });
 }
 
+export async function getObservationActivity(token, id) {
+  return request(`/api/observations/${id}/activity`, { token });
+}
+
 export async function createObservation(token, payload) {
   return request("/api/observations", {
     method: "POST",

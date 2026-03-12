@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.activity import record_activity
 from app.deps import get_current_user, get_db, require_admin
 from app.models import Observation, Task, User
 from app.schemas import ErrorResponse, Status, TaskCreate, TaskListResponse, TaskOut, TaskPatchResponse, TaskUpdate, UserResponse
@@ -50,6 +51,20 @@ def create_task(
         status=Status.open.value,
     )
     db.add(task)
+    db.flush()
+    record_activity(
+        db,
+        entity_type="task",
+        entity_id=task.id,
+        observation_id=task.observation_id,
+        action="task_created",
+        performed_by=current_user.id,
+        metadata={
+            "assigned_user": task.assigned_user,
+            "status": task.status,
+            "due_date": task.due_date.isoformat(),
+        },
+    )
     db.commit()
     db.refresh(task)
     return task
@@ -119,14 +134,33 @@ def update_task(
     if not updates:
         raise HTTPException(status_code=400, detail="No fields provided for update")
 
+    activity_events: list[tuple[str, dict[str, object]]] = []
     if "status" in updates:
+        activity_events.append(
+            (
+                "task_status_changed",
+                {"from": task.status, "to": updates["status"].value},
+            )
+        )
         task.status = updates["status"].value
     if "notes" in updates and updates["notes"] is not None:
+        activity_events.append(
+            (
+                "task_notes_updated",
+                {"from": task.notes, "to": updates["notes"]},
+            )
+        )
         task.notes = updates["notes"]
 
     if "due_date" in updates:
         if not is_admin:
             raise HTTPException(status_code=403, detail="Only admins can change due date")
+        activity_events.append(
+            (
+                "task_due_date_changed",
+                {"from": task.due_date.isoformat(), "to": updates["due_date"].isoformat()},
+            )
+        )
         task.due_date = updates["due_date"]
 
     if "assigned_user" in updates:
@@ -135,9 +169,25 @@ def update_task(
         new_assignee = db.get(User, updates["assigned_user"])
         if new_assignee is None:
             raise HTTPException(status_code=404, detail="Assignee not found")
+        activity_events.append(
+            (
+                "task_assigned",
+                {"from": task.assigned_user, "to": updates["assigned_user"]},
+            )
+        )
         task.assigned_user = updates["assigned_user"]
 
     db.add(task)
+    for action, metadata in activity_events:
+        record_activity(
+            db,
+            entity_type="task",
+            entity_id=task.id,
+            observation_id=task.observation_id,
+            action=action,
+            performed_by=current_user.id,
+            metadata=metadata,
+        )
     db.commit()
     db.refresh(task)
 

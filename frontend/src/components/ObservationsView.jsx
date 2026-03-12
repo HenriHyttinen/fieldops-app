@@ -32,7 +32,8 @@ export default function ObservationsView({
     loading: false,
     error: "",
     observation: null,
-    tasks: []
+    tasks: [],
+    activity: []
   });
   const [editForm, setEditForm] = useState({
     description: "",
@@ -50,7 +51,8 @@ export default function ObservationsView({
         loading: false,
         error: "",
         observation: null,
-        tasks: []
+        tasks: [],
+        activity: []
       });
       return;
     }
@@ -102,14 +104,16 @@ export default function ObservationsView({
         loading: false,
         error: "",
         observation: payload.observation,
-        tasks: payload.tasks
+        tasks: payload.tasks,
+        activity: payload.activity
       });
     } catch (issue) {
       setDetailState({
         loading: false,
         error: issue.message,
         observation: null,
-        tasks: []
+        tasks: [],
+        activity: []
       });
     }
   }
@@ -129,7 +133,8 @@ export default function ObservationsView({
         loading: false,
         error: "",
         observation: refreshed.observation,
-        tasks: refreshed.tasks
+        tasks: refreshed.tasks,
+        activity: refreshed.activity
       });
     } catch (issue) {
       setEditError(issue.message);
@@ -415,6 +420,43 @@ export default function ObservationsView({
             ) : (
               <p className="muted-copy">
                 No tasks are currently linked to this observation.
+              </p>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Activity log</h2>
+              <span>{detailState.activity.length} events</span>
+            </div>
+
+            {detailState.activity.length > 0 ? (
+              <div className="item-list compact-list">
+                {detailState.activity.map((entry) => (
+                  <article className="list-card" key={entry.id}>
+                    <div className="list-card-header">
+                      <div>
+                        <h3>{entry.action}</h3>
+                        <p>
+                          {entry.entity_type} #{entry.entity_id}
+                        </p>
+                      </div>
+                      <span className="activity-time">
+                        {new Date(entry.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <pre className="activity-metadata">
+                      {JSON.stringify(entry.metadata, null, 2)}
+                    </pre>
+                    <div className="list-meta">
+                      <span>Performed by #{entry.performed_by}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="muted-copy">
+                No activity has been recorded for this observation yet.
               </p>
             )}
           </section>

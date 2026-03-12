@@ -9,6 +9,7 @@ import {
   createObservation,
   createTask,
   getDashboard,
+  getObservationActivity,
   getObservation,
   getObservations,
   getTasks,
@@ -174,14 +175,16 @@ export default function App() {
       return { observation: null, tasks: [] };
     }
 
-    const [observation, taskList] = await Promise.all([
+    const [observation, taskList, activity] = await Promise.all([
       getObservation(session.token, id),
-      getTasks(session.token, { observation_id: id, limit: 50 })
+      getTasks(session.token, { observation_id: id, limit: 50 }),
+      getObservationActivity(session.token, id)
     ]);
 
     return {
       observation,
-      tasks: taskList.items
+      tasks: taskList.items,
+      activity
     };
   }
 

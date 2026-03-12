@@ -36,6 +36,7 @@ class Observation(Base):
 
     creator: Mapped[User] = relationship(back_populates="observations")
     tasks: Mapped[list["Task"]] = relationship(back_populates="observation")
+    activity_logs: Mapped[list["ActivityLog"]] = relationship(back_populates="observation")
 
 
 class Task(Base):
@@ -51,3 +52,18 @@ class Task(Base):
 
     observation: Mapped[Observation] = relationship(back_populates="tasks")
     assignee: Mapped[User] = relationship(back_populates="assigned_tasks")
+
+
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    entity_type: Mapped[str] = mapped_column(String(32), index=True)
+    entity_id: Mapped[int] = mapped_column(Integer, index=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("observations.id"), index=True)
+    action: Mapped[str] = mapped_column(String(64), index=True)
+    performed_by: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    metadata_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+    observation: Mapped[Observation] = relationship(back_populates="activity_logs")
