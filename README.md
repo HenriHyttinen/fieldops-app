@@ -111,7 +111,7 @@ Detailed request/response examples are documented in [docs/API.md](docs/API.md).
 - Login
 - Dashboard
 - Observation list + filters
-- Observation detail
+- Observation detail + editing panel
 - Create observation form
 - Task list + status updates
 
@@ -162,6 +162,7 @@ npm run dev
 - observations and tasks are stored in the database
 - dashboard metrics are calculated from live data
 - React frontend is wired to login, dashboard, observations, and tasks flows
+- observations support a dedicated detail/edit flow with related task context
 
 ## Documentation
 
@@ -173,4 +174,4 @@ npm run dev
 
 - add screenshots and a short demo flow
 - tighten validation, tests, and seed data for presentation use
-- add better user management so admins can assign tasks without raw user IDs
+- improve task editing and richer task/observation cross-linking

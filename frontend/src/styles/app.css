@@ -293,6 +293,12 @@ button {
   grid-template-columns: 1.5fr 1fr;
 }
 
+.observations-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  gap: 1rem;
+}
+
 .metric-card {
   display: grid;
   gap: 0.4rem;
@@ -355,6 +361,16 @@ button {
   border: 1px solid rgba(248, 241, 221, 0.06);
 }
 
+.selectable-card {
+  width: 100%;
+  text-align: left;
+}
+
+.active-card {
+  border-color: rgba(240, 163, 91, 0.5);
+  background: rgba(240, 163, 91, 0.08);
+}
+
 .list-card h3,
 .list-card p {
   margin: 0;
@@ -403,6 +419,21 @@ button {
   gap: 1rem;
 }
 
+.detail-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+
+.detail-summary h3 {
+  margin: 0;
+}
+
+.compact-list .list-card {
+  padding: 0.9rem;
+}
+
 .category-row {
   display: grid;
   gap: 0.45rem;
@@ -429,7 +460,8 @@ button {
   .login-shell,
   .app-shell,
   .content-grid,
-  .metric-grid {
+  .metric-grid,
+  .observations-layout {
     grid-template-columns: 1fr;
   }
 
