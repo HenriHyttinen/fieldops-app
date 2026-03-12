@@ -1,0 +1,110 @@
+from fastapi.testclient import TestClient
+
+
+def login(client: TestClient, email: str, password: str) -> dict[str, str]:
+    response = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    return {"Authorization": f"Bearer {payload['access_token']}"}
+
+
+def test_register_and_login_flow(client: TestClient) -> None:
+    register_response = client.post(
+        "/api/auth/register",
+        json={
+            "email": "newuser@example.com",
+            "password": "StrongPass123!",
+            "role": "user",
+        },
+    )
+
+    assert register_response.status_code == 201
+    assert register_response.json()["email"] == "newuser@example.com"
+
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "newuser@example.com",
+            "password": "StrongPass123!",
+        },
+    )
+
+    assert login_response.status_code == 200
+    assert login_response.json()["token_type"] == "bearer"
+
+
+def test_observation_create_list_and_update(client: TestClient) -> None:
+    headers = login(client, "operator@example.com", "UserPass123!")
+
+    create_response = client.post(
+        "/api/observations",
+        json={
+            "title": "Loose floor marking near dispatch",
+            "description": "Floor marking tape is peeling near dispatch lane entrance.",
+            "category": "safety",
+            "priority": "medium",
+            "location": "Dispatch / Lane Entrance",
+        },
+        headers=headers,
+    )
+    assert create_response.status_code == 201
+    observation_id = create_response.json()["id"]
+
+    list_response = client.get("/api/observations", headers=headers)
+    assert list_response.status_code == 200
+    assert any(item["id"] == observation_id for item in list_response.json()["items"])
+
+    patch_response = client.patch(
+        f"/api/observations/{observation_id}",
+        json={"status": "in_progress", "priority": "high"},
+        headers=headers,
+    )
+    assert patch_response.status_code == 200
+    assert patch_response.json()["status"] == "in_progress"
+    assert patch_response.json()["priority"] == "high"
+
+
+def test_task_create_update_and_dashboard(client: TestClient) -> None:
+    admin_headers = login(client, "admin@example.com", "AdminPass123!")
+
+    tasks_response = client.get("/api/tasks", headers=admin_headers)
+    assert tasks_response.status_code == 200
+    seed_task = tasks_response.json()["items"][0]
+
+    create_response = client.post(
+        "/api/tasks",
+        json={
+            "observation_id": 1,
+            "assigned_user": 2,
+            "due_date": "2026-03-15T16:00:00Z",
+            "notes": "Confirm aisle is clear and update shift log.",
+        },
+        headers=admin_headers,
+    )
+    assert create_response.status_code == 201
+    created_task_id = create_response.json()["id"]
+
+    patch_response = client.patch(
+        f"/api/tasks/{created_task_id}",
+        json={"status": "resolved", "notes": "Cleared and logged."},
+        headers=admin_headers,
+    )
+    assert patch_response.status_code == 200
+    assert patch_response.json()["status"] == "resolved"
+
+    existing_patch_response = client.patch(
+        f"/api/tasks/{seed_task['id']}",
+        json={"status": "in_progress"},
+        headers=admin_headers,
+    )
+    assert existing_patch_response.status_code == 200
+
+    dashboard_response = client.get("/api/dashboard", headers=admin_headers)
+    assert dashboard_response.status_code == 200
+    body = dashboard_response.json()
+    assert "open_observations" in body
+    assert "resolved_observations" in body
+    assert "overdue_tasks" in body
