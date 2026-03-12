@@ -13,6 +13,7 @@ export default function TasksView({
   error,
   isAdmin,
   users,
+  usersError,
   onRefresh,
   onCreate,
   onUpdate
@@ -169,6 +170,8 @@ export default function TasksView({
                   required
                 />
               </label>
+
+              {usersError ? <p className="form-error">{usersError}</p> : null}
               <label>
                 Assignee
                 <select

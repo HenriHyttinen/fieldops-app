@@ -2,13 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.db import engine
+from app.db import SessionLocal, engine
 from app.models import Base
 from app.routers.auth import router as auth_router
 from app.routers.dashboard import router as dashboard_router
 from app.routers.observations import router as observations_router
 from app.routers.tasks import router as tasks_router
 from app.routers.users import router as users_router
+from app.seed import seed_demo_data
 
 app = FastAPI(
     title=settings.app_name,
@@ -37,6 +38,8 @@ if origins:
 @app.on_event("startup")
 def on_startup() -> None:
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as session:
+        seed_demo_data(session)
 
 
 app.include_router(auth_router)

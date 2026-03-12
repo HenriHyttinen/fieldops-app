@@ -239,6 +239,7 @@ export default function App() {
           isAdmin={session.user.role === "admin"}
           loading={tasksState.loading}
           users={usersState.data}
+          usersError={usersState.error}
           onCreate={handleCreateTask}
           onRefresh={refreshTasks}
           onUpdate={handleUpdateTask}

@@ -10,6 +10,11 @@ cp frontend/.env.example frontend/.env
 docker compose up --build
 ```
 
+Demo accounts on first startup:
+
+- `admin@fieldops.local` / `AdminPass123!`
+- `operator@fieldops.local` / `UserPass123!`
+
 ## Run locally (without Docker)
 
 ```bash
