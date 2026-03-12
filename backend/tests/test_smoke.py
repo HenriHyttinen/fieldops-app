@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from unittest.mock import patch
 
 
 def login(client: TestClient, email: str, password: str) -> dict[str, str]:
@@ -65,6 +66,58 @@ def test_observation_create_list_and_update(client: TestClient) -> None:
     assert patch_response.status_code == 200
     assert patch_response.json()["status"] == "in_progress"
     assert patch_response.json()["priority"] == "high"
+
+
+def test_high_priority_observation_triggers_webhook_attempt(client: TestClient) -> None:
+    headers = login(client, "operator@example.com", "UserPass123!")
+
+    with patch("app.routers.observations.send_observation_webhook") as webhook_mock:
+        webhook_mock.return_value = {
+            "attempted": True,
+            "sent": True,
+            "status_code": 200,
+            "target": "https://example.test/webhook",
+        }
+        create_response = client.post(
+            "/api/observations",
+            json={
+                "title": "Hydraulic leak near loading bay",
+                "description": "Visible fluid leak close to active forklift path.",
+                "category": "safety",
+                "priority": "critical",
+                "location": "Loading Bay / Gate 2",
+            },
+            headers=headers,
+        )
+
+    assert create_response.status_code == 201
+    webhook_mock.assert_called_once()
+
+    observation_id = create_response.json()["id"]
+    activity_response = client.get(f"/api/observations/{observation_id}/activity", headers=headers)
+    assert activity_response.status_code == 200
+    actions = [entry["action"] for entry in activity_response.json()]
+    assert "observation_webhook_sent" in actions
+
+
+def test_medium_priority_observation_skips_webhook(client: TestClient) -> None:
+    headers = login(client, "operator@example.com", "UserPass123!")
+
+    with patch("app.routers.observations.send_observation_webhook") as webhook_mock:
+        create_response = client.post(
+            "/api/observations",
+            json={
+                "title": "Label roll nearly depleted",
+                "description": "Roll is low but production is not blocked.",
+                "category": "quality",
+                "priority": "medium",
+                "location": "Packaging / Line 1",
+            },
+            headers=headers,
+        )
+
+    assert create_response.status_code == 201
+    webhook_mock.assert_not_called()
 
 
 def test_observation_comments_flow(client: TestClient) -> None:
