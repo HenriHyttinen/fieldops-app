@@ -10,6 +10,7 @@ import {
   getDashboard,
   getObservations,
   getTasks,
+  getUsers,
   login,
   registerUser,
   updateObservation,
@@ -41,6 +42,11 @@ export default function App() {
     loading: false,
     error: ""
   });
+  const [usersState, setUsersState] = useState({
+    data: [],
+    loading: false,
+    error: ""
+  });
 
   useEffect(() => {
     if (!session) {
@@ -57,6 +63,7 @@ export default function App() {
     void refreshDashboard();
     void refreshObservations();
     void refreshTasks();
+    void refreshUsers();
   }, [session]);
 
   async function handleLogin(credentials) {
@@ -94,6 +101,7 @@ export default function App() {
     setDashboardState({ data: null, loading: false, error: "" });
     setObservationsState({ data: null, loading: false, error: "" });
     setTasksState({ data: null, loading: false, error: "" });
+    setUsersState({ data: [], loading: false, error: "" });
     setAuthError("");
   }
 
@@ -133,6 +141,20 @@ export default function App() {
       setTasksState({ data, loading: false, error: "" });
     } catch (error) {
       setTasksState({ data: null, loading: false, error: error.message });
+    }
+  }
+
+  async function refreshUsers() {
+    if (!session || session.user.role !== "admin") {
+      setUsersState({ data: [], loading: false, error: "" });
+      return;
+    }
+    setUsersState((current) => ({ ...current, loading: true, error: "" }));
+    try {
+      const data = await getUsers(session.token);
+      setUsersState({ data, loading: false, error: "" });
+    } catch (error) {
+      setUsersState({ data: [], loading: false, error: error.message });
     }
   }
 
@@ -215,6 +237,8 @@ export default function App() {
           error={tasksState.error}
           isAdmin={session.user.role === "admin"}
           loading={tasksState.loading}
+          users={usersState.data}
+          usersError={usersState.error}
           onCreate={handleCreateTask}
           onRefresh={refreshTasks}
           onUpdate={handleUpdateTask}

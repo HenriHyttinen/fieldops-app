@@ -131,6 +131,10 @@ Endpoints:
 - ReDoc: `http://localhost:8000/redoc`
 - Frontend: `http://localhost:5173`
 
+Demo accounts created automatically on first startup:
+- `admin@fieldops.local` / `AdminPass123!`
+- `operator@fieldops.local` / `UserPass123!`
+
 ### Backend Local Run (No Docker)
 
 ```bash

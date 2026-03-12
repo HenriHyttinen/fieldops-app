@@ -20,6 +20,11 @@ Auth: JWT Bearer token
   - `admin`: organization-wide metrics
   - `user`: personal metrics (own observations + assigned tasks)
 
+## Demo Credentials
+
+- `admin@fieldops.local` / `AdminPass123!`
+- `operator@fieldops.local` / `UserPass123!`
+
 ## Error Response Format
 
 All endpoints may return errors in a consistent shape:
@@ -267,6 +272,30 @@ Response `200 OK`:
   "limit": 20,
   "offset": 0
 }
+```
+
+### GET `/api/tasks/users`
+List assignable users for task creation.
+
+Auth rule:
+- admin only
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 1,
+    "email": "admin@fieldops.local",
+    "role": "admin",
+    "created_at": "2026-03-12T10:30:00Z"
+  },
+  {
+    "id": 2,
+    "email": "operator@fieldops.local",
+    "role": "user",
+    "created_at": "2026-03-12T10:31:00Z"
+  }
+]
 ```
 
 ### PATCH `/api/tasks/{id}`
