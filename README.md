@@ -220,7 +220,7 @@ npm run dev
 
 ### Observation Edit
 
-![Observation edit](docs/screenshots/observation-edit.png)
+![Observation edit](docs/screenshots/observation-options.png)
 
 ### Tasks
 
