@@ -107,6 +107,11 @@ Observation fields:
 ### POST `/api/observations`
 Create a new observation.
 
+Webhook behavior:
+- if `priority` is `high` or `critical` and `OBSERVATION_WEBHOOK_URL` is configured
+- backend sends a webhook event after the observation is created
+- webhook failures are recorded in the activity log and do not fail the request
+
 Request:
 ```json
 {
@@ -478,3 +483,27 @@ Response `201 Created`:
 - Keep status transitions explicit in service layer logic.
 - Add OpenAPI tags and endpoint descriptions in FastAPI for generated docs quality.
 - Add integration tests for auth flow and workflow-critical endpoints.
+
+## Webhook Event (Current MVP)
+
+Observation creation webhook payload:
+
+```json
+{
+  "event": "observation.created",
+  "observation": {
+    "id": 1001,
+    "title": "Oil leak near compressor",
+    "category": "maintenance",
+    "priority": "critical",
+    "status": "open",
+    "location": "Plant B / Sector B",
+    "created_at": "2026-03-12T10:45:00+00:00"
+  },
+  "actor": {
+    "id": 1,
+    "email": "operator@example.com",
+    "role": "user"
+  }
+}
+```

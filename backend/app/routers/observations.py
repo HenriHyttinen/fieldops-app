@@ -26,6 +26,7 @@ from app.schemas import (
     Priority,
     Status,
 )
+from app.webhooks import send_observation_webhook, should_notify_for_observation
 
 router = APIRouter(prefix="/api/observations", tags=["Observations"])
 ALLOWED_ATTACHMENT_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -90,6 +91,31 @@ def create_observation(
             "status": obs.status,
         },
     )
+    if should_notify_for_observation(obs):
+        try:
+            webhook_result = send_observation_webhook(obs, current_user)
+            record_activity(
+                db,
+                entity_type="webhook",
+                entity_id=obs.id,
+                observation_id=obs.id,
+                action="observation_webhook_sent",
+                performed_by=current_user.id,
+                metadata=webhook_result,
+            )
+        except Exception as exc:
+            record_activity(
+                db,
+                entity_type="webhook",
+                entity_id=obs.id,
+                observation_id=obs.id,
+                action="observation_webhook_failed",
+                performed_by=current_user.id,
+                metadata={
+                    "target": settings.observation_webhook_url,
+                    "error": str(exc),
+                },
+            )
     db.commit()
     db.refresh(obs)
     return obs
