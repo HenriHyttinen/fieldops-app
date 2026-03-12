@@ -78,7 +78,13 @@ Response `200 OK`:
 {
   "access_token": "<jwt_token>",
   "token_type": "bearer",
-  "expires_in": 3600
+  "expires_in": 3600,
+  "user": {
+    "id": 1,
+    "email": "user@example.com",
+    "role": "user",
+    "created_at": "2026-03-12T10:30:00Z"
+  }
 }
 ```
 

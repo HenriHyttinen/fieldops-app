@@ -32,5 +32,19 @@ services:
     volumes:
       - ./backend:/app
 
+  frontend:
+    image: node:18-alpine
+    container_name: fieldops-frontend
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    environment:
+      VITE_API_BASE: http://localhost:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+
 volumes:
   fieldops_pgdata:

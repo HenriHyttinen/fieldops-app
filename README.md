@@ -11,6 +11,7 @@ The idea behind the project is to model a simple internal tool that could be use
 - Frontend: React (Vite)
 - Authentication: JWT
 - DevOps (recommended): Docker + Docker Compose
+- Frontend runtime: Vite + React
 
 ## MVP Features
 
@@ -120,13 +121,15 @@ Detailed request/response examples are documented in [docs/API.md](docs/API.md).
 
 ```bash
 cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 docker compose up --build
 ```
 
-Backend endpoints:
+Endpoints:
 - API root: `http://localhost:8000`
 - Swagger UI: `http://localhost:8000/docs`
 - ReDoc: `http://localhost:8000/redoc`
+- Frontend: `http://localhost:5173`
 
 ### Backend Local Run (No Docker)
 
@@ -139,13 +142,22 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+### Frontend Local Run (No Docker)
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
 ## Current Status
 
 - backend is running with FastAPI and SQLAlchemy
 - JWT authentication is in place for `register` and `login`
 - observations and tasks are stored in the database
 - dashboard metrics are calculated from live data
-- frontend is still the next major step
+- React frontend is wired to login, dashboard, observations, and tasks flows
 
 ## Documentation
 
@@ -155,7 +167,6 @@ uvicorn app.main:app --reload
 
 ## Next Steps
 
-- build the React frontend
-- connect dashboard and list views to the API
 - add screenshots and a short demo flow
 - tighten validation, tests, and seed data for presentation use
+- add better user management so admins can assign tasks without raw user IDs
