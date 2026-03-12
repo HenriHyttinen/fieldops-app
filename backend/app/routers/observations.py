@@ -1,16 +1,20 @@
-from datetime import UTC, datetime
 import json
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.activity import record_activity
+from app.config import settings
 from app.deps import get_current_user, get_db
-from app.models import ActivityLog, Observation, ObservationComment, User
+from app.models import ActivityLog, Observation, ObservationAttachment, ObservationComment, User
 from app.schemas import (
     ActivityLogOut,
     ErrorResponse,
+    ObservationAttachmentOut,
     ObservationCategory,
     ObservationCommentCreate,
     ObservationCommentOut,
@@ -24,6 +28,29 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/observations", tags=["Observations"])
+ALLOWED_ATTACHMENT_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+def _build_attachment_response(request: Request, attachment: ObservationAttachment) -> ObservationAttachmentOut:
+    return ObservationAttachmentOut(
+        id=attachment.id,
+        observation_id=attachment.observation_id,
+        file_path=attachment.file_path,
+        file_url=str(request.base_url).rstrip("/") + f"/{attachment.file_path}",
+        original_filename=attachment.original_filename,
+        content_type=attachment.content_type,
+        created_by=attachment.created_by,
+        created_at=attachment.created_at,
+    )
+
+
+def _get_accessible_observation(observation_id: int, db: Session, current_user: User) -> Observation:
+    obs = db.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail="Observation not found")
+    if current_user.role != "admin" and obs.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
+    return obs
 
 
 def _query_observations_for_user(user: User) -> Select[tuple[Observation]]:
@@ -110,12 +137,7 @@ def get_observation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ObservationOut:
-    obs = db.get(Observation, observation_id)
-    if obs is None:
-        raise HTTPException(status_code=404, detail="Observation not found")
-    if current_user.role != "admin" and obs.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
-    return obs
+    return _get_accessible_observation(observation_id, db, current_user)
 
 
 @router.get(
@@ -128,11 +150,7 @@ def get_observation_activity(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ActivityLogOut]:
-    obs = db.get(Observation, observation_id)
-    if obs is None:
-        raise HTTPException(status_code=404, detail="Observation not found")
-    if current_user.role != "admin" and obs.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
+    _get_accessible_observation(observation_id, db, current_user)
 
     stmt = (
         select(ActivityLog)
@@ -156,6 +174,86 @@ def get_observation_activity(
 
 
 @router.get(
+    "/{observation_id}/attachments",
+    response_model=list[ObservationAttachmentOut],
+    responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
+)
+def list_observation_attachments(
+    observation_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[ObservationAttachmentOut]:
+    _get_accessible_observation(observation_id, db, current_user)
+
+    stmt = (
+        select(ObservationAttachment)
+        .where(ObservationAttachment.observation_id == observation_id)
+        .order_by(ObservationAttachment.created_at.desc())
+    )
+    items = db.scalars(stmt).all()
+    return [_build_attachment_response(request, item) for item in items]
+
+
+@router.post(
+    "/{observation_id}/attachments",
+    response_model=ObservationAttachmentOut,
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
+)
+def create_observation_attachment(
+    observation_id: int,
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ObservationAttachmentOut:
+    _get_accessible_observation(observation_id, db, current_user)
+
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Attachment filename is required")
+    if file.content_type not in ALLOWED_ATTACHMENT_TYPES:
+        raise HTTPException(status_code=400, detail="Only image uploads are supported")
+
+    suffix = Path(file.filename).suffix.lower() or ".bin"
+    uploads_root = Path(settings.uploads_dir)
+    observation_dir = uploads_root / "observations" / str(observation_id)
+    observation_dir.mkdir(parents=True, exist_ok=True)
+
+    stored_name = f"{uuid4().hex}{suffix}"
+    target_path = observation_dir / stored_name
+    with target_path.open("wb") as output_file:
+        output_file.write(file.file.read())
+
+    relative_path = target_path.relative_to(uploads_root).as_posix()
+    attachment = ObservationAttachment(
+        observation_id=observation_id,
+        file_path=f"uploads/{relative_path}",
+        original_filename=file.filename,
+        content_type=file.content_type,
+        created_by=current_user.id,
+    )
+    db.add(attachment)
+    db.flush()
+    record_activity(
+        db,
+        entity_type="observation_attachment",
+        entity_id=attachment.id,
+        observation_id=observation_id,
+        action="observation_attachment_added",
+        performed_by=current_user.id,
+        metadata={
+            "file_path": attachment.file_path,
+            "content_type": attachment.content_type,
+            "original_filename": attachment.original_filename,
+        },
+    )
+    db.commit()
+    db.refresh(attachment)
+    return _build_attachment_response(request, attachment)
+
+
+@router.get(
     "/{observation_id}/comments",
     response_model=list[ObservationCommentOut],
     responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
@@ -165,11 +263,7 @@ def list_observation_comments(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[ObservationCommentOut]:
-    obs = db.get(Observation, observation_id)
-    if obs is None:
-        raise HTTPException(status_code=404, detail="Observation not found")
-    if current_user.role != "admin" and obs.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
+    _get_accessible_observation(observation_id, db, current_user)
 
     stmt = (
         select(ObservationComment)
@@ -191,11 +285,7 @@ def create_observation_comment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ObservationCommentOut:
-    obs = db.get(Observation, observation_id)
-    if obs is None:
-        raise HTTPException(status_code=404, detail="Observation not found")
-    if current_user.role != "admin" and obs.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not allowed to comment on this observation")
+    _get_accessible_observation(observation_id, db, current_user)
 
     comment = ObservationComment(
         observation_id=observation_id,
@@ -229,11 +319,7 @@ def update_observation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ObservationPatchResponse:
-    obs = db.get(Observation, observation_id)
-    if obs is None:
-        raise HTTPException(status_code=404, detail="Observation not found")
-    if current_user.role != "admin" and obs.created_by != current_user.id:
-        raise HTTPException(status_code=403, detail="Not allowed to update this observation")
+    obs = _get_accessible_observation(observation_id, db, current_user)
 
     updates = payload.model_dump(exclude_unset=True)
     if not updates:

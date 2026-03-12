@@ -174,3 +174,14 @@ class ObservationCommentOut(BaseModel):
     content: str
     created_by: int
     created_at: datetime
+
+
+class ObservationAttachmentOut(BaseModel):
+    id: int
+    observation_id: int
+    file_path: str
+    file_url: str
+    original_filename: str
+    content_type: str
+    created_by: int
+    created_at: datetime

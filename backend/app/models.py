@@ -38,6 +38,7 @@ class Observation(Base):
     tasks: Mapped[list["Task"]] = relationship(back_populates="observation")
     activity_logs: Mapped[list["ActivityLog"]] = relationship(back_populates="observation")
     comments: Mapped[list["ObservationComment"]] = relationship(back_populates="observation")
+    attachments: Mapped[list["ObservationAttachment"]] = relationship(back_populates="observation")
 
 
 class Task(Base):
@@ -80,3 +81,17 @@ class ObservationComment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
     observation: Mapped[Observation] = relationship(back_populates="comments")
+
+
+class ObservationAttachment(Base):
+    __tablename__ = "observation_attachments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("observations.id"), index=True)
+    file_path: Mapped[str] = mapped_column(String(512))
+    original_filename: Mapped[str] = mapped_column(String(255))
+    content_type: Mapped[str] = mapped_column(String(128))
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+    observation: Mapped[Observation] = relationship(back_populates="attachments")

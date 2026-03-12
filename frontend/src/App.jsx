@@ -6,10 +6,12 @@ import Shell from "./components/Shell";
 import TasksView from "./components/TasksView";
 import UsersView from "./components/UsersView";
 import {
+  createObservationAttachment,
   createObservationComment,
   createObservation,
   createTask,
   getDashboard,
+  getObservationAttachments,
   getObservationComments,
   getObservationActivity,
   getObservation,
@@ -177,18 +179,20 @@ export default function App() {
       return { observation: null, tasks: [] };
     }
 
-    const [observation, taskList, activity, comments] = await Promise.all([
+    const [observation, taskList, activity, comments, attachments] = await Promise.all([
       getObservation(session.token, id),
       getTasks(session.token, { observation_id: id, limit: 50 }),
       getObservationActivity(session.token, id),
-      getObservationComments(session.token, id)
+      getObservationComments(session.token, id),
+      getObservationAttachments(session.token, id)
     ]);
 
     return {
       observation,
       tasks: taskList.items,
       activity,
-      comments
+      comments,
+      attachments
     };
   }
 
@@ -206,6 +210,13 @@ export default function App() {
       return;
     }
     await createObservationComment(session.token, id, payload);
+  }
+
+  async function handleCreateObservationAttachment(id, file) {
+    if (!session) {
+      return;
+    }
+    await createObservationAttachment(session.token, id, file);
   }
 
   async function handleCreateTask(payload) {
@@ -257,6 +268,7 @@ export default function App() {
           data={observationsState.data}
           error={observationsState.error}
           loading={observationsState.loading}
+          onCreateAttachment={handleCreateObservationAttachment}
           onCreate={handleCreateObservation}
           onCreateComment={handleCreateObservationComment}
           onLoadObservationDetail={loadObservationDetail}

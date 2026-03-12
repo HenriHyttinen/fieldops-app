@@ -1,4 +1,6 @@
 from collections.abc import Generator
+from pathlib import Path
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
@@ -43,3 +45,4 @@ def client() -> Generator[TestClient, None, None]:
 
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
+    shutil.rmtree(Path("uploads"), ignore_errors=True)
