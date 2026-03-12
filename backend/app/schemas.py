@@ -149,3 +149,14 @@ class DashboardResponse(BaseModel):
     resolved_observations: int
     observations_by_category: dict[str, int]
     overdue_tasks: int
+
+
+class ActivityLogOut(BaseModel):
+    id: int
+    entity_type: str
+    entity_id: int
+    observation_id: int
+    action: str
+    performed_by: int
+    metadata: dict[str, object]
+    created_at: datetime

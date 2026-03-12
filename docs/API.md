@@ -186,6 +186,29 @@ Response `200 OK`:
 }
 ```
 
+### GET `/api/observations/{id}/activity`
+List audit trail entries related to a single observation.
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 1,
+    "entity_type": "observation",
+    "entity_id": 1,
+    "observation_id": 1,
+    "action": "observation_created",
+    "performed_by": 2,
+    "metadata": {
+      "category": "safety",
+      "priority": "high",
+      "status": "open"
+    },
+    "created_at": "2026-03-12T10:45:00Z"
+  }
+]
+```
+
 ### PATCH `/api/observations/{id}`
 Update allowed observation fields (typically status, priority, description, location).
 

@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.activity import record_activity
 from app.models import Observation, Task, User
 from app.security import hash_password
 
@@ -110,4 +111,66 @@ def seed_demo_data(db: Session) -> None:
     ]
 
     db.add_all(tasks)
+    db.flush()
+
+    seed_events = [
+        (
+            "observation",
+            observations[0].id,
+            observations[0].id,
+            "observation_created",
+            user.id,
+            {"category": "safety", "priority": "high", "status": "open"},
+            now - timedelta(hours=7),
+        ),
+        (
+            "task",
+            tasks[0].id,
+            observations[0].id,
+            "task_created",
+            admin.id,
+            {"assigned_user": admin.id, "status": "open"},
+            now - timedelta(hours=6),
+        ),
+        (
+            "observation",
+            observations[1].id,
+            observations[1].id,
+            "observation_updated",
+            user.id,
+            {"status": {"from": "open", "to": "in_progress"}},
+            now - timedelta(hours=18),
+        ),
+        (
+            "task",
+            tasks[1].id,
+            observations[1].id,
+            "task_status_changed",
+            user.id,
+            {"from": "open", "to": "in_progress"},
+            now - timedelta(hours=12),
+        ),
+        (
+            "task",
+            tasks[2].id,
+            observations[2].id,
+            "task_status_changed",
+            admin.id,
+            {"from": "in_progress", "to": "resolved"},
+            now - timedelta(days=1),
+        ),
+    ]
+
+    for entity_type, entity_id, observation_id, action, performed_by, metadata, created_at in seed_events:
+        entry = record_activity(
+            db,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            observation_id=observation_id,
+            action=action,
+            performed_by=performed_by,
+            metadata=metadata,
+        )
+        entry.created_at = created_at
+
     db.commit()

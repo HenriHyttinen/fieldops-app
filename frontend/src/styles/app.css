@@ -434,6 +434,23 @@ button {
   padding: 0.9rem;
 }
 
+.activity-time {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.activity-metadata {
+  margin: 0.8rem 0 0;
+  padding: 0.85rem;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: rgba(248, 241, 221, 0.035);
+  color: var(--text-muted);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 .category-row {
   display: grid;
   gap: 0.45rem;

@@ -1,12 +1,15 @@
 from datetime import UTC, datetime
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
+from app.activity import record_activity
 from app.deps import get_current_user, get_db
-from app.models import Observation, User
+from app.models import ActivityLog, Observation, User
 from app.schemas import (
+    ActivityLogOut,
     ErrorResponse,
     ObservationCategory,
     ObservationCreate,
@@ -44,6 +47,20 @@ def create_observation(
         created_by=current_user.id,
     )
     db.add(obs)
+    db.flush()
+    record_activity(
+        db,
+        entity_type="observation",
+        entity_id=obs.id,
+        observation_id=obs.id,
+        action="observation_created",
+        performed_by=current_user.id,
+        metadata={
+            "category": obs.category,
+            "priority": obs.priority,
+            "status": obs.status,
+        },
+    )
     db.commit()
     db.refresh(obs)
     return obs
@@ -99,6 +116,43 @@ def get_observation(
     return obs
 
 
+@router.get(
+    "/{observation_id}/activity",
+    response_model=list[ActivityLogOut],
+    responses={404: {"model": ErrorResponse, "description": "Observation not found."}},
+)
+def get_observation_activity(
+    observation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[ActivityLogOut]:
+    obs = db.get(Observation, observation_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail="Observation not found")
+    if current_user.role != "admin" and obs.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Not allowed to access this observation")
+
+    stmt = (
+        select(ActivityLog)
+        .where(ActivityLog.observation_id == observation_id)
+        .order_by(ActivityLog.created_at.desc())
+    )
+    items = db.scalars(stmt).all()
+    return [
+        ActivityLogOut(
+            id=item.id,
+            entity_type=item.entity_type,
+            entity_id=item.entity_id,
+            observation_id=item.observation_id,
+            action=item.action,
+            performed_by=item.performed_by,
+            metadata=json.loads(item.metadata_json),
+            created_at=item.created_at,
+        )
+        for item in items
+    ]
+
+
 @router.patch(
     "/{observation_id}",
     response_model=ObservationPatchResponse,
@@ -120,16 +174,30 @@ def update_observation(
     if not updates:
         raise HTTPException(status_code=400, detail="No fields provided for update")
 
+    change_log: dict[str, dict[str, str]] = {}
     if "status" in updates:
+        change_log["status"] = {"from": obs.status, "to": updates["status"].value}
         obs.status = updates["status"].value
     if "priority" in updates:
+        change_log["priority"] = {"from": obs.priority, "to": updates["priority"].value}
         obs.priority = updates["priority"].value
     if "description" in updates:
+        change_log["description"] = {"from": obs.description, "to": updates["description"]}
         obs.description = updates["description"]
     if "location" in updates:
+        change_log["location"] = {"from": obs.location, "to": updates["location"]}
         obs.location = updates["location"]
 
     db.add(obs)
+    record_activity(
+        db,
+        entity_type="observation",
+        entity_id=obs.id,
+        observation_id=obs.id,
+        action="observation_updated",
+        performed_by=current_user.id,
+        metadata=change_log,
+    )
     db.commit()
     db.refresh(obs)
 
