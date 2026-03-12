@@ -20,6 +20,11 @@ Auth: JWT Bearer token
   - `admin`: organization-wide metrics
   - `user`: personal metrics (own observations + assigned tasks)
 
+## Demo Credentials
+
+- `admin@fieldops.local` / `AdminPass123!`
+- `operator@fieldops.local` / `UserPass123!`
+
 ## Error Response Format
 
 All endpoints may return errors in a consistent shape:
