@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment
+.env
+
+# IDE/OS
+.vscode/
+.idea/
+.DS_Store
+
+# Local DB fallback
+backend/*.db
+fieldops.db
