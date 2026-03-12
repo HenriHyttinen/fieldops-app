@@ -6,9 +6,11 @@ import Shell from "./components/Shell";
 import TasksView from "./components/TasksView";
 import UsersView from "./components/UsersView";
 import {
+  createObservationComment,
   createObservation,
   createTask,
   getDashboard,
+  getObservationComments,
   getObservationActivity,
   getObservation,
   getObservations,
@@ -175,16 +177,18 @@ export default function App() {
       return { observation: null, tasks: [] };
     }
 
-    const [observation, taskList, activity] = await Promise.all([
+    const [observation, taskList, activity, comments] = await Promise.all([
       getObservation(session.token, id),
       getTasks(session.token, { observation_id: id, limit: 50 }),
-      getObservationActivity(session.token, id)
+      getObservationActivity(session.token, id),
+      getObservationComments(session.token, id)
     ]);
 
     return {
       observation,
       tasks: taskList.items,
-      activity
+      activity,
+      comments
     };
   }
 
@@ -195,6 +199,13 @@ export default function App() {
     await updateObservation(session.token, id, payload);
     await refreshObservations();
     await refreshDashboard();
+  }
+
+  async function handleCreateObservationComment(id, payload) {
+    if (!session) {
+      return;
+    }
+    await createObservationComment(session.token, id, payload);
   }
 
   async function handleCreateTask(payload) {
@@ -247,6 +258,7 @@ export default function App() {
           error={observationsState.error}
           loading={observationsState.loading}
           onCreate={handleCreateObservation}
+          onCreateComment={handleCreateObservationComment}
           onLoadObservationDetail={loadObservationDetail}
           onRefresh={refreshObservations}
           onUpdateObservation={handleUpdateObservation}

@@ -1,6 +1,6 @@
 # API Documentation (MVP)
 
-Base URL (local): `http://localhost:8000`
+Base URL (local): `http://localhost:8001`
 API prefix: `/api`
 Auth: JWT Bearer token
 
@@ -207,6 +207,43 @@ Response `200 OK`:
     "created_at": "2026-03-12T10:45:00Z"
   }
 ]
+```
+
+### GET `/api/observations/{id}/comments`
+List follow-up notes for a single observation.
+
+Response `200 OK`:
+```json
+[
+  {
+    "id": 1,
+    "observation_id": 1001,
+    "content": "Issue verified on-site during the afternoon shift.",
+    "created_by": 2,
+    "created_at": "2026-03-12T11:30:00Z"
+  }
+]
+```
+
+### POST `/api/observations/{id}/comments`
+Add a follow-up note to an observation.
+
+Request:
+```json
+{
+  "content": "Maintenance team informed and temporary fix applied."
+}
+```
+
+Response `201 Created`:
+```json
+{
+  "id": 2,
+  "observation_id": 1001,
+  "content": "Maintenance team informed and temporary fix applied.",
+  "created_by": 1,
+  "created_at": "2026-03-12T11:35:00Z"
+}
 ```
 
 ### PATCH `/api/observations/{id}`
