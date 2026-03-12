@@ -137,22 +137,22 @@ Endpoints:
 - Frontend: `http://localhost:5173`
 
 Demo accounts created automatically on first startup:
-- `admin@fieldops.local` / `AdminPass123!`
-- `operator@fieldops.local` / `UserPass123!`
+- `admin@example.com` / `AdminPass123!`
+- `operator@example.com` / `UserPass123!`
 
 ## Demo
 
 If you want to present the project quickly, the easiest flow is:
 
 1. Start the stack with Docker and open `http://localhost:5173`
-2. Sign in as `admin@fieldops.local`
+2. Sign in as `admin@example.com`
 3. Open the dashboard to show current metrics and category breakdown
 4. Open observations and select an existing item to show the detail/edit workflow
 5. Open tasks to show assignment, due dates, and status progression
 
 Recommended demo path:
 - start as `admin` to show the full dataset and task management flow
-- switch to `operator@fieldops.local` to show the role-scoped user view
+- switch to `operator@example.com` to show the role-scoped user view
 - edit an observation status or priority and then return to the dashboard to show the data refresh
 
 ### Backend Local Run (No Docker)
@@ -193,15 +193,36 @@ npm run dev
 - task creation, assignment, and status updates
 - role-based access differences between admin and user
 
+## Screenshots
+
+### Login
+
+![Login screen](docs/screenshots/login.png)
+
+### Dashboard
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Observation Detail
+
+![Observation detail](docs/screenshots/observation-detail.png)
+
+### Tasks
+
+![Tasks view](docs/screenshots/tasks.png)
+
+### Users
+
+![Users view](docs/screenshots/users.png)
+
 ## Documentation
 
 - project brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)
 - API documentation: [docs/API.md](docs/API.md)
 - demo walkthrough: [docs/DEMO.md](docs/DEMO.md)
-- Screenshots: `docs/screenshots/` (to be added during implementation)
+- screenshots: `docs/screenshots/`
 
 ## Next Steps
 
-- add screenshots to support the demo flow
 - tighten validation, tests, and seed data for presentation use
 - improve task editing and richer task/observation cross-linking
