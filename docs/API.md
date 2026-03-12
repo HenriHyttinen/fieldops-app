@@ -23,8 +23,8 @@ Auth: JWT Bearer token
 
 ## Demo Credentials
 
-- `admin@fieldops.local` / `AdminPass123!`
-- `operator@fieldops.local` / `UserPass123!`
+- `admin@example.com` / `AdminPass123!`
+- `operator@example.com` / `UserPass123!`
 
 ## Error Response Format
 
@@ -287,13 +287,13 @@ Response `200 OK`:
 [
   {
     "id": 1,
-    "email": "admin@fieldops.local",
+    "email": "admin@example.com",
     "role": "admin",
     "created_at": "2026-03-12T10:30:00Z"
   },
   {
     "id": 2,
-    "email": "operator@fieldops.local",
+    "email": "operator@example.com",
     "role": "user",
     "created_at": "2026-03-12T10:31:00Z"
   }

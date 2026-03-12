@@ -8,19 +8,19 @@ from app.security import hash_password
 
 
 def seed_demo_data(db: Session) -> None:
-    existing_admin = db.scalar(select(User).where(User.email == "admin@fieldops.local"))
+    existing_admin = db.scalar(select(User).where(User.email == "admin@example.com"))
     if existing_admin:
         return
 
     now = datetime.now(UTC)
 
     admin = User(
-      email="admin@fieldops.local",
+      email="admin@example.com",
       password_hash=hash_password("AdminPass123!"),
       role="admin",
     )
     user = User(
-      email="operator@fieldops.local",
+      email="operator@example.com",
       password_hash=hash_password("UserPass123!"),
       role="user",
     )

@@ -12,8 +12,8 @@ docker compose up --build
 
 Demo accounts on first startup:
 
-- `admin@fieldops.local` / `AdminPass123!`
-- `operator@fieldops.local` / `UserPass123!`
+- `admin@example.com` / `AdminPass123!`
+- `operator@example.com` / `UserPass123!`
 
 Suggested local check:
 

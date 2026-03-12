@@ -11,18 +11,18 @@ This document is a short presentation flow for showing the current FieldOps MVP.
 - keep `http://localhost:8000/docs` available in another tab if you want to show the API
 
 Demo accounts:
-- `admin@fieldops.local` / `AdminPass123!`
-- `operator@fieldops.local` / `UserPass123!`
+- `admin@example.com` / `AdminPass123!`
+- `operator@example.com` / `UserPass123!`
 
 ## Suggested Flow
 
-1. Sign in as `admin@fieldops.local`
+1. Sign in as `admin@example.com`
 2. Open the dashboard and show the seeded metrics and category breakdown
 3. Open observations and select an existing observation from the list
 4. Edit status or priority in the detail panel and save the change
 5. Return to the dashboard or task list to show how the data updates
 6. Open tasks and show due dates, assignees, and status changes
-7. Sign out and log in as `operator@fieldops.local`
+7. Sign out and log in as `operator@example.com`
 8. Show the narrower role-based view compared to the admin account
 
 ## Talking Points
