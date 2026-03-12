@@ -15,6 +15,13 @@ Demo accounts on first startup:
 - `admin@fieldops.local` / `AdminPass123!`
 - `operator@fieldops.local` / `UserPass123!`
 
+Suggested local check:
+
+1. Open `http://localhost:8000/docs`
+2. Log in through `POST /api/auth/login`
+3. Use the returned token in Swagger auth
+4. Try `GET /api/dashboard`, `GET /api/observations`, and `GET /api/tasks`
+
 ## Run locally (without Docker)
 
 ```bash

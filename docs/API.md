@@ -248,6 +248,7 @@ List tasks with optional filters.
 Query params (optional):
 - `status`
 - `assigned_user`
+- `observation_id`
 - `overdue` (`true | false`)
 - `limit` (default 20)
 - `offset` (default 0)

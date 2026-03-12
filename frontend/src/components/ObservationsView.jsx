@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const defaultFilters = {
   status: "",
@@ -6,7 +6,7 @@ const defaultFilters = {
   priority: ""
 };
 
-const defaultForm = {
+const defaultCreateForm = {
   title: "",
   description: "",
   category: "safety",
@@ -20,24 +20,121 @@ export default function ObservationsView({
   error,
   onRefresh,
   onCreate,
-  onUpdateStatus
+  onUpdateObservation,
+  onLoadObservationDetail
 }) {
   const [filters, setFilters] = useState(defaultFilters);
-  const [form, setForm] = useState(defaultForm);
+  const [createForm, setCreateForm] = useState(defaultCreateForm);
   const [createError, setCreateError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [detailState, setDetailState] = useState({
+    loading: false,
+    error: "",
+    observation: null,
+    tasks: []
+  });
+  const [editForm, setEditForm] = useState({
+    description: "",
+    location: "",
+    priority: "medium",
+    status: "open"
+  });
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editError, setEditError] = useState("");
+
+  useEffect(() => {
+    if (!data?.items?.length) {
+      setSelectedId(null);
+      setDetailState({
+        loading: false,
+        error: "",
+        observation: null,
+        tasks: []
+      });
+      return;
+    }
+
+    const hasSelected = data.items.some((item) => item.id === selectedId);
+    if (!hasSelected) {
+      void handleSelectObservation(data.items[0].id);
+    }
+  }, [data]);
+
+  useEffect(() => {
+    if (!detailState.observation) {
+      return;
+    }
+
+    setEditForm({
+      description: detailState.observation.description,
+      location: detailState.observation.location,
+      priority: detailState.observation.priority,
+      status: detailState.observation.status
+    });
+  }, [detailState.observation]);
 
   async function handleCreate(event) {
     event.preventDefault();
     setCreateError("");
-    setSubmitting(true);
+    setCreateSubmitting(true);
     try {
-      await onCreate(form);
-      setForm(defaultForm);
-    } catch (createIssue) {
-      setCreateError(createIssue.message);
+      await onCreate(createForm);
+      setCreateForm(defaultCreateForm);
+    } catch (issue) {
+      setCreateError(issue.message);
     } finally {
-      setSubmitting(false);
+      setCreateSubmitting(false);
+    }
+  }
+
+  async function handleSelectObservation(id) {
+    setSelectedId(id);
+    setDetailState((current) => ({
+      ...current,
+      loading: true,
+      error: ""
+    }));
+
+    try {
+      const payload = await onLoadObservationDetail(id);
+      setDetailState({
+        loading: false,
+        error: "",
+        observation: payload.observation,
+        tasks: payload.tasks
+      });
+    } catch (issue) {
+      setDetailState({
+        loading: false,
+        error: issue.message,
+        observation: null,
+        tasks: []
+      });
+    }
+  }
+
+  async function handleSaveChanges(event) {
+    event.preventDefault();
+    if (!selectedId) {
+      return;
+    }
+
+    setEditError("");
+    setEditSubmitting(true);
+    try {
+      await onUpdateObservation(selectedId, editForm);
+      const refreshed = await onLoadObservationDetail(selectedId);
+      setDetailState({
+        loading: false,
+        error: "",
+        observation: refreshed.observation,
+        tasks: refreshed.tasks
+      });
+    } catch (issue) {
+      setEditError(issue.message);
+    } finally {
+      setEditSubmitting(false);
     }
   }
 
@@ -89,7 +186,7 @@ export default function ObservationsView({
         </div>
       </header>
 
-      <div className="content-grid">
+      <div className="observations-layout">
         <section className="panel">
           <div className="panel-heading">
             <h2>Observation list</h2>
@@ -101,7 +198,12 @@ export default function ObservationsView({
 
           <div className="item-list">
             {data?.items?.map((item) => (
-              <article className="list-card" key={item.id}>
+              <button
+                className={`list-card selectable-card ${selectedId === item.id ? "active-card" : ""}`}
+                key={item.id}
+                onClick={() => void handleSelectObservation(item.id)}
+                type="button"
+              >
                 <div className="list-card-header">
                   <div>
                     <h3>{item.title}</h3>
@@ -115,88 +217,208 @@ export default function ObservationsView({
                   <span>{item.priority}</span>
                   <span>#{item.id}</span>
                 </div>
-                <div className="inline-actions">
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="stack">
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Create observation</h2>
+              <span>New report</span>
+            </div>
+
+            <form className="stacked-form" onSubmit={handleCreate}>
+              <label>
+                Title
+                <input
+                  value={createForm.title}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({ ...current, title: event.target.value }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  rows="4"
+                  value={createForm.description}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({ ...current, description: event.target.value }))
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Category
+                <select
+                  value={createForm.category}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({ ...current, category: event.target.value }))
+                  }
+                >
+                  <option value="safety">safety</option>
+                  <option value="quality">quality</option>
+                  <option value="maintenance">maintenance</option>
+                  <option value="incident">incident</option>
+                </select>
+              </label>
+              <label>
+                Priority
+                <select
+                  value={createForm.priority}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({ ...current, priority: event.target.value }))
+                  }
+                >
+                  <option value="low">low</option>
+                  <option value="medium">medium</option>
+                  <option value="high">high</option>
+                  <option value="critical">critical</option>
+                </select>
+              </label>
+              <label>
+                Location
+                <input
+                  value={createForm.location}
+                  onChange={(event) =>
+                    setCreateForm((current) => ({ ...current, location: event.target.value }))
+                  }
+                  required
+                />
+              </label>
+
+              {createError ? <p className="form-error">{createError}</p> : null}
+
+              <button className="primary-button" disabled={createSubmitting} type="submit">
+                {createSubmitting ? "Saving..." : "Create observation"}
+              </button>
+            </form>
+          </section>
+
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Observation detail</h2>
+              <span>{detailState.observation ? `#${detailState.observation.id}` : "Select one"}</span>
+            </div>
+
+            {detailState.loading ? <p>Loading observation detail...</p> : null}
+            {detailState.error ? <p className="form-error">{detailState.error}</p> : null}
+
+            {detailState.observation ? (
+              <form className="stacked-form" onSubmit={handleSaveChanges}>
+                <div className="detail-summary">
+                  <div>
+                    <p className="eyebrow">Selected observation</p>
+                    <h3>{detailState.observation.title}</h3>
+                  </div>
+                  <span className={`status-pill ${detailState.observation.status}`}>
+                    {detailState.observation.status}
+                  </span>
+                </div>
+
+                <label>
+                  Description
+                  <textarea
+                    rows="5"
+                    value={editForm.description}
+                    onChange={(event) =>
+                      setEditForm((current) => ({ ...current, description: event.target.value }))
+                    }
+                    required
+                  />
+                </label>
+                <label>
+                  Location
+                  <input
+                    value={editForm.location}
+                    onChange={(event) =>
+                      setEditForm((current) => ({ ...current, location: event.target.value }))
+                    }
+                    required
+                  />
+                </label>
+                <label>
+                  Priority
                   <select
-                    defaultValue={item.status}
-                    onChange={(event) => onUpdateStatus(item.id, { status: event.target.value })}
+                    value={editForm.priority}
+                    onChange={(event) =>
+                      setEditForm((current) => ({ ...current, priority: event.target.value }))
+                    }
+                  >
+                    <option value="low">low</option>
+                    <option value="medium">medium</option>
+                    <option value="high">high</option>
+                    <option value="critical">critical</option>
+                  </select>
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={editForm.status}
+                    onChange={(event) =>
+                      setEditForm((current) => ({ ...current, status: event.target.value }))
+                    }
                   >
                     <option value="open">open</option>
                     <option value="in_progress">in_progress</option>
                     <option value="resolved">resolved</option>
                     <option value="closed">closed</option>
                   </select>
+                </label>
+
+                <div className="list-meta">
+                  <span>{detailState.observation.category}</span>
+                  <span>Created by #{detailState.observation.created_by}</span>
+                  <span>{new Date(detailState.observation.created_at).toLocaleString()}</span>
                 </div>
-              </article>
-            ))}
-          </div>
-        </section>
 
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Create observation</h2>
-            <span>New report</span>
-          </div>
+                {editError ? <p className="form-error">{editError}</p> : null}
 
-          <form className="stacked-form" onSubmit={handleCreate}>
-            <label>
-              Title
-              <input
-                value={form.title}
-                onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
-                required
-              />
-            </label>
-            <label>
-              Description
-              <textarea
-                rows="5"
-                value={form.description}
-                onChange={(event) =>
-                  setForm((current) => ({ ...current, description: event.target.value }))
-                }
-                required
-              />
-            </label>
-            <label>
-              Category
-              <select
-                value={form.category}
-                onChange={(event) => setForm((current) => ({ ...current, category: event.target.value }))}
-              >
-                <option value="safety">safety</option>
-                <option value="quality">quality</option>
-                <option value="maintenance">maintenance</option>
-                <option value="incident">incident</option>
-              </select>
-            </label>
-            <label>
-              Priority
-              <select
-                value={form.priority}
-                onChange={(event) => setForm((current) => ({ ...current, priority: event.target.value }))}
-              >
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="critical">critical</option>
-              </select>
-            </label>
-            <label>
-              Location
-              <input
-                value={form.location}
-                onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))}
-                required
-              />
-            </label>
+                <button className="primary-button" disabled={editSubmitting} type="submit">
+                  {editSubmitting ? "Updating..." : "Save changes"}
+                </button>
+              </form>
+            ) : (
+              <p className="muted-copy">
+                Select an observation from the list to inspect and edit it.
+              </p>
+            )}
+          </section>
 
-            {createError ? <p className="form-error">{createError}</p> : null}
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Related tasks</h2>
+              <span>{detailState.tasks.length} items</span>
+            </div>
 
-            <button className="primary-button" disabled={submitting} type="submit">
-              {submitting ? "Saving..." : "Create observation"}
-            </button>
-          </form>
-        </section>
+            {detailState.tasks.length > 0 ? (
+              <div className="item-list compact-list">
+                {detailState.tasks.map((task) => (
+                  <article className="list-card" key={task.id}>
+                    <div className="list-card-header">
+                      <div>
+                        <h3>Task #{task.id}</h3>
+                        <p>Assigned to {task.assigned_user}</p>
+                      </div>
+                      <span className={`status-pill ${task.status}`}>{task.status}</span>
+                    </div>
+                    <p className="list-copy">{task.notes || "No notes added yet."}</p>
+                    <div className="list-meta">
+                      <span>Due: {new Date(task.due_date).toLocaleString()}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="muted-copy">
+                No tasks are currently linked to this observation.
+              </p>
+            )}
+          </section>
+        </div>
       </div>
     </section>
   );

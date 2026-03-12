@@ -59,6 +59,7 @@ def create_task(
 def list_tasks(
     status: Status | None = None,
     assigned_user: int | None = None,
+    observation_id: int | None = None,
     overdue: bool | None = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -77,6 +78,9 @@ def list_tasks(
         if current_user.role != "admin" and assigned_user != current_user.id:
             raise HTTPException(status_code=403, detail="Not allowed to filter another user's tasks")
         stmt = stmt.where(Task.assigned_user == assigned_user)
+
+    if observation_id is not None:
+        stmt = stmt.where(Task.observation_id == observation_id)
 
     if overdue is True:
         stmt = stmt.where(Task.due_date < datetime.now(UTC), Task.status.notin_([Status.resolved.value, Status.closed.value]))

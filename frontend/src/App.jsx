@@ -9,6 +9,7 @@ import {
   createObservation,
   createTask,
   getDashboard,
+  getObservation,
   getObservations,
   getTasks,
   getUsers,
@@ -168,6 +169,22 @@ export default function App() {
     await refreshDashboard();
   }
 
+  async function loadObservationDetail(id) {
+    if (!session) {
+      return { observation: null, tasks: [] };
+    }
+
+    const [observation, taskList] = await Promise.all([
+      getObservation(session.token, id),
+      getTasks(session.token, { observation_id: id, limit: 50 })
+    ]);
+
+    return {
+      observation,
+      tasks: taskList.items
+    };
+  }
+
   async function handleUpdateObservation(id, payload) {
     if (!session) {
       return;
@@ -227,8 +244,9 @@ export default function App() {
           error={observationsState.error}
           loading={observationsState.loading}
           onCreate={handleCreateObservation}
+          onLoadObservationDetail={loadObservationDetail}
           onRefresh={refreshObservations}
-          onUpdateStatus={handleUpdateObservation}
+          onUpdateObservation={handleUpdateObservation}
         />
       ) : null}
 
